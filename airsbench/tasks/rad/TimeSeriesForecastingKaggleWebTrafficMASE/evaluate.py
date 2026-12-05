@@ -12,6 +12,9 @@ import ast
 from datasets import load_dataset, load_from_disk
 from sktime.performance_metrics.forecasting import mean_absolute_scaled_error
 
+# Monash TSF Archive seasonality for daily data
+SEASONALITY = 7
+
 
 def load_test_set():
     
@@ -64,14 +67,14 @@ def evaluate(predictions, labels):
         if label.shape[0] == 0:
             continue
 
-        # Skip series where the naive error denominator is zero (constant series).
-        # MASE is undefined when all training diffs are zero because the denominator
-        # mean(|y_t - y_{t-1}|) = 0, causing the metric to explode to infinity.
-        naive_denom = np.mean(np.abs(np.diff(train_target)))
+        # Scale by the seasonal naive error (lag SEASONALITY), as in the Monash TSF Archive
+        # (daily data: seasonality 7). Skip series where it is zero (constant series),
+        # since MASE is undefined there (denominator mean(|y_t - y_{t-m}|) = 0).
+        naive_denom = np.mean(np.abs(train_target[SEASONALITY:] - train_target[:-SEASONALITY]))
         if naive_denom == 0:
             continue
 
-        mase = mean_absolute_scaled_error(y_true=label, y_pred=pred, y_train=train_target)
+        mase = mean_absolute_scaled_error(y_true=label, y_pred=pred, y_train=train_target, sp=SEASONALITY)
         mases.append(mase)
 
     return {"MASE": np.mean(mases)}
