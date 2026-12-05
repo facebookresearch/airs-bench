@@ -85,7 +85,7 @@ def evaluate(predictions, labels):
     Returns a dict of metric_name -> value
     """
     correct = np.fromiter(
-        (int(p) == int(y) for p, y in zip(predictions, labels)), dtype=bool
+        (abs(float(p) - float(y)) < 1e-6 for p, y in zip(predictions, labels)), dtype=bool
     )
     return {"Accuracy": float(correct.mean())}
 
